@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.piper/
+out/
+final/
+chunks/
+plan.json
+remotion/public/audio/*.wav
+remotion/out/
+.dev.vars
+*.log

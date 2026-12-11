@@ -1,0 +1,12 @@
+name = "autostudio"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Create with:  npx wrangler kv namespace create JOBS   then paste the id below
+[[kv_namespaces]]
+binding = "JOBS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+GITHUB_REPO = "OWNER/REPO"   # your public GitHub repo, e.g. "myname/autostudio"
+GITHUB_REF = "main"
