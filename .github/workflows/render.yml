@@ -89,6 +89,8 @@ jobs:
   stitch-upload:
     needs: [plan, render]
     runs-on: ubuntu-24.04
+    env:
+      HAS_YT: ${{ secrets.YT_REFRESH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,11 +109,28 @@ jobs:
       - name: Stitch
         run: node scripts/stitch.mjs --plan plan.json --in chunks --out final
       - name: Upload to YouTube (private)
+        if: ${{ env.HAS_YT == 'true' }}
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: node scripts/upload.mjs --plan plan.json --dir final
+      # Test mode: no YouTube secrets yet, so keep the finished video as a downloadable test file.
+      - name: Keep a test copy (YouTube not configured)
+        if: ${{ env.HAS_YT != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-video
+          path: final/final.mp4
+          retention-days: 1
+      - name: Tell the Worker (test mode)
+        if: ${{ env.HAS_YT != 'true' }}
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          curl -fsS -X POST "$CALLBACK_URL/callback/$JOB_ID" \
+            -H "Authorization: Bearer $CALLBACK_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"status\":\"uploaded\",\"message\":\"Test render finished. Download the test-video artifact from the workflow run.\",\"run_url\":\"$RUN_URL\"}" || true
 
   notify-failure:
     needs: [plan, render, stitch-upload]
